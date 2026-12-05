@@ -44,13 +44,15 @@ services:
       disable: false
 
   database:
-    image: ghcr.io/frameleaf/frameleaf-postgres:19rc1-pgvector0.8.7@sha256:3efd98096adf147872590ebdb31ffd58ee18de5e54e2309ca431417279b629ff
+    image: ghcr.io/frameleaf/frameleaf-postgres:19.0-pgvector0.8.7@sha256:2f2403e2215ffbdec795220b63fd0c8bbbf52f5dc6114e2e2f7ecf651c95fde7
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set a database password (letters and digits only)}
       POSTGRES_USER: postgres
       POSTGRES_DB: frameleaf
       POSTGRES_INITDB_ARGS: "--data-checksums"
+    # Background work writes a lot of WAL: compress it and checkpoint less often, as in the release Compose file.
+    command: ['postgres', '-c', 'wal_compression=zstd', '-c', 'checkpoint_timeout=15min', '-c', 'wal_buffers=16MB', '-c', 'max_connections=200']
     volumes:
       # PostgreSQL 18+ layout: mount /var/lib/postgresql, not /var/lib/postgresql/data.
       # Keep the database on local disk, never on a network share.

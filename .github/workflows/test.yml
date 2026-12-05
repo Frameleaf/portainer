@@ -28,6 +28,15 @@ jobs:
               jq -e --arg n "$name" '[.env[].name] | index($n)' <<<"$t" >/dev/null || { echo "$file uses $name, which the template does not define"; exit 1; }
             done
           done
+      # The database image is pinned by digest (a major-version database must not float), so the weekly
+      # run fails when the latest release moves to a new one and this stack needs the same change.
+      - name: The database image matches the latest Frameleaf release
+        run: |
+          want=$(curl -fsSL https://github.com/Frameleaf/frameleaf-app/releases/latest/download/docker-compose.yml | grep -oE 'ghcr.io/frameleaf/frameleaf-postgres:[^[:space:]]+')
+          have=$(grep -oE 'ghcr.io/frameleaf/frameleaf-postgres:[^[:space:]]+' stacks/frameleaf.yml)
+          echo "release: $want"
+          echo "stack:   $have"
+          test -n "$want" && test "$want" = "$have"
       - name: Start the Frameleaf stack as Portainer would
         run: |
           DB_PASSWORD="ci$(openssl rand -hex 16)"
